@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'app.device'
+    compileSdk 34
+    defaultConfig {
+        applicationId "app.device"
+        minSdk 24
+        targetSdk 34
+        versionCode (System.getenv("GITHUB_RUN_NUMBER") ? System.getenv("GITHUB_RUN_NUMBER").toInteger() : 1)
+        versionName "0.1"
+    }
+    // Kunci debug khusus game ini. Untuk Google Play nanti dibuat kunci rilis baru.
+    signingConfigs {
+        debug {
+            storeFile file("device-key.jks")
+            storePassword "devicegame"
+            keyAlias "device"
+            keyPassword "devicegame"
+        }
+    }
+    sourceSets { main { assets.srcDirs = ['../www'] } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
