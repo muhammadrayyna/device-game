@@ -8,6 +8,30 @@ const starRow=(n,max)=>{max=max||10;const fr=Math.max(.02,Math.min(1,n/max));con
 const colorCss={c_hitam:'#222',c_emas:'#e0b872',c_merah:'#e0455a',c_ungu:'#7b4fc0',c_biru:'#223a8a',c_abu:'#777'};
 UI.starRow=starRow;
 
+
+// ---------- grafik SVG ----------
+const short=n=>{const a=Math.abs(n);return (n<0?'-':'')+(a>=1e9?(a/1e9).toFixed(1)+'M':a>=1e6?(a/1e6).toFixed(1)+'jt':a>=1e3?(a/1e3).toFixed(a>=1e4?0:1)+'rb':Math.round(a))};
+UI.lineChart=function(vals,o){o=o||{};const w=600,h=230,pl=48,pr=12,pt=14,pb=28;
+  if(!vals||vals.length<2)return '<div class="c mut" style="padding:2em">Data belum cukup. Biarkan waktu berjalan beberapa hari.</div>';
+  const mx=Math.max(1,...vals)*1.12,n=vals.length;
+  const X=i=>pl+i*(w-pl-pr)/(n-1),Y=v=>pt+(h-pt-pb)*(1-v/mx);
+  let g='';for(let k=0;k<=4;k++){const v=mx*k/4,y=Y(v);g+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.15)"/><text x="'+(pl-6)+'" y="'+(y+4)+'" fill="#9fb4d8" font-size="11" text-anchor="end">'+(o.pre||'')+short(v)+'</text>'}
+  const pts=vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  const pk=vals.indexOf(Math.max(...vals));
+  const x0=o.x0||'',x1=o.x1||'';
+  return '<svg viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fe0f2" stop-opacity=".55"/><stop offset="1" stop-color="#4fe0f2" stop-opacity="0"/></linearGradient></defs>'+g+
+   '<polygon class="carea" points="'+X(0)+','+(h-pb)+' '+pts+' '+X(n-1)+','+(h-pb)+'" fill="url(#ga)"/><polyline class="cl" pathLength="1000" points="'+pts+'"/>'+
+   '<circle cx="'+X(pk)+'" cy="'+Y(vals[pk])+'" r="5" fill="#ffc24a" stroke="#fff" stroke-width="2"/><text x="'+Math.min(w-pr-30,Math.max(pl+30,X(pk)))+'" y="'+(Y(vals[pk])-9)+'" fill="#ffc24a" font-size="12" font-weight="800" text-anchor="middle">'+(o.pre||'')+short(vals[pk])+'</text>'+
+   '<text x="'+pl+'" y="'+(h-8)+'" fill="#9fb4d8" font-size="11">'+x0+'</text><text x="'+(w-pr)+'" y="'+(h-8)+'" fill="#9fb4d8" font-size="11" text-anchor="end">'+x1+'</text></svg>'};
+UI.barChart=function(rows){ // rows:[{k,a,b}] a=pendapatan, b=bersih
+  if(!rows.length)return '<div class="c mut" style="padding:2em">Belum ada data bulanan. Tunggu sampai awal bulan berikutnya.</div>';
+  const w=600,h=230,pl=48,pr=10,pt=14,pb=28,n=rows.length;const mx=Math.max(1,...rows.map(r=>Math.max(r.a,r.b)))*1.12,mn=Math.min(0,...rows.map(r=>r.b));const span=mx-mn;
+  const Y=v=>pt+(h-pt-pb)*(1-(v-mn)/span),bw=(w-pl-pr)/n;let g='';
+  for(let k=0;k<=4;k++){const v=mn+span*k/4,y=Y(v);g+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.15)"/><text x="'+(pl-6)+'" y="'+(y+4)+'" fill="#9fb4d8" font-size="11" text-anchor="end">$'+short(v)+'</text>'}
+  let b='';rows.forEach((r,i)=>{const x=pl+i*bw+bw*.12,w2=bw*.36;
+    b+='<rect class="cbar" style="animation-delay:'+i*.05+'s" x="'+x+'" y="'+Math.min(Y(r.a),Y(0))+'" width="'+w2+'" height="'+Math.abs(Y(0)-Y(r.a))+'" rx="3" fill="#1fb5c9"/><rect class="cbar" style="animation-delay:'+(i*.05+.05)+'s" x="'+(x+w2+2)+'" y="'+Math.min(Y(r.b),Y(0))+'" width="'+w2+'" height="'+Math.abs(Y(0)-Y(r.b))+'" rx="3" fill="'+(r.b>=0?'#ffb347':'#ff6b7d')+'"/><text x="'+(pl+i*bw+bw/2)+'" y="'+(h-8)+'" fill="#9fb4d8" font-size="10" text-anchor="middle">'+r.k+'</text>'});
+  return '<svg viewBox="0 0 '+w+' '+h+'">'+g+b+'</svg>'};
+
 // ================= MENU =================
 reg('menu',{bars:false,render(r){
   const has=UI.hasSave();
@@ -65,11 +89,15 @@ reg('staff',{bars:true,cls:'wb',render(r){
     const c=list[stIdx];
     if(!c)main='<div class="c grow" style="align-self:center;font-size:1.2em">Anda tidak memiliki karyawan baru.</div>';
     else{
-      main='<div class="resume"><img class="ph" src="img/spr/foto_staf_'+(c.photo+1)+'.jpg"><div class="f" style="left:9%;top:10%;font-size:1.05em;width:46%">'+esc(c.name)+'</div>'+
-       '<div class="f" style="left:9%;top:19%;font-size:.8em;width:46%">'+c.flag+' '+c.country+'</div>'+
-       '<div class="f" style="left:9%;top:39%;font-size:.78em">Umur: '+c.age+' th</div><div class="f" style="left:9%;top:44.5%;font-size:.78em">Pengalaman: '+c.exp+' th</div>'+
-       '<div class="f" style="left:9%;top:52%;font-size:.78em">Peringkat: <b style="color:#1a8f6a">'+c.skill+' / 100</b></div>'+
-       '<div class="f" style="left:9%;top:60%;font-size:.95em;color:#12204a">Gaji: '+fmt(c.salary)+' / bln</div></div>'+
+      main='<div class="resume"><img class="ph" src="img/spr/foto_staf_'+(c.photo+1)+'.jpg">'+
+       '<div class="f" style="left:18%;top:13.6%;width:36%;font-weight:900;color:#12204a;font-size:4.3cqw;white-space:nowrap;overflow:hidden">'+esc(c.name)+'</div>'+
+       '<div class="f" style="left:18%;top:19.9%;color:#fff;font-size:3.5cqw;text-shadow:0 .1em .15em rgba(0,0,0,.35)">'+c.flag+' '+c.country+'</div>'+
+       '<div class="f" style="left:18%;top:25.8%;color:#3a4766;font-size:3.1cqw">Umur '+c.age+' th</div><div class="f" style="left:18%;top:29.6%;color:#3a4766;font-size:3.1cqw">Pengalaman '+c.exp+' th</div>'+
+       '<div class="f" style="left:35%;top:41.4%;font-size:3.5cqw;color:#12204a">Peringkat '+c.skill+' / 100</div>'+
+       '<div class="f" style="left:18%;top:52.4%;font-size:3.1cqw;color:#fff;text-shadow:0 .1em .1em rgba(0,0,0,.3)">KEAHLIAN</div>'+
+       '<div class="f" style="left:18%;top:58.2%;font-size:3cqw;color:#3a4766">Skill</div><div class="rbar" style="left:29%;top:59.2%;width:'+c.skill*.19+'%"></div>'+
+       '<div class="f" style="left:18%;top:63.9%;font-size:3cqw;color:#3a4766">Pengalaman</div><div class="rbar" style="left:29%;top:65%;width:'+Math.min(19,c.exp*.63)+'%"></div>'+
+       '<div class="f" style="left:18%;top:74.2%;font-size:4.3cqw;font-weight:900;color:#12204a">Gaji '+fmt(c.salary)+' / bln</div></div>'+
        '<div class="col" style="justify-content:center;gap:.8em;align-items:center"><div class="row"><div class="btn sm orange" data-nav="-1">‹</div><div class="b" style="font-size:1.3em;min-width:3em;text-align:center">'+(stIdx+1)+'/'+list.length+'</div><div class="btn sm orange" data-nav="1">›</div></div><div class="btn" id="hire">MEMPEKERJAKAN</div></div>';
     }
   }else{
@@ -101,18 +129,32 @@ reg('research',{bars:true,cls:'wb',render(r){
 }});
 
 // ================= PERANGKAT =================
-let devSel=null;
+let devSel=null,devTab='sum',devMode='u';
 reg('devices',{bars:true,cls:'wb',render(r){
   const s=UI.S;const ds=s.devices.slice().reverse();if(!devSel||!ds.find(x=>x.id===devSel))devSel=ds[0]&&ds[0].id;
   const d=ds.find(x=>x.id===devSel);
   let det='<div class="grow c" style="align-self:center">Belum ada ponsel. Rancang yang pertama!</div>';
-  if(d)det='<div class="grow card row" style="align-items:center;gap:1em"><img src="img/spr/'+D.colorSprite[d.design.color]+'.png" style="height:92%;object-fit:contain"><div class="grow col"><div class="title">'+esc(d.name)+'</div><div class="bigstars" style="font-size:1.3em">★ '+starsStr(d.stars)+' <span class="sm mut">/ 10</span></div>'+
-    '<div class="row sm"><span class="mut">Terjual</span><b>'+L.fmtN(d.units)+' unit</b></div><div class="row sm"><span class="mut">Pendapatan</span><b class="gold">'+fmt(d.rev)+'</b></div><div class="row sm"><span class="mut">Laba</span><b class="'+(d.profit>=0?'green':'red')+'">'+fmt(d.profit)+'</b></div>'+
-    '<div class="row sm"><span class="mut">Harga</span><b>'+fmt(d.price)+'</b><span class="mut">wajar '+fmt(d.fair)+'</span></div><div class="row sm"><span class="mut">Status</span><b>'+(d.active?'Dijual ('+Math.round(d.dayUnits||0)+'/hari)':'Dihentikan')+'</b></div>'+
-    (d.active?'<div class="row"><div class="btn sm red" data-p="-0.1">HARGA -10%</div><div class="btn sm" data-p="0.1">HARGA +10%</div></div>':'')+'<div class="row"><div class="btn sm orange" data-rv="'+d.id+'">ULASAN</div></div></div></div>';
+  if(d){
+    const tabs='<div class="row" style="margin-bottom:.4em"><div class="chip'+(devTab==='sum'?' on':'')+'" data-dt="sum">RINGKASAN</div><div class="chip'+(devTab==='gr'?' on':'')+'" data-dt="gr">GRAFIK PENJUALAN</div></div>';
+    let inner;
+    if(devTab==='sum')inner='<div class="grow card row" style="align-items:center;gap:1em;min-height:0"><img src="img/spr/'+D.colorSprite[d.design.color]+'.png" style="height:92%;width:auto;max-width:30%;object-fit:contain"><div class="grow col"><div class="title">'+esc(d.name)+'</div><div class="bigstars" style="font-size:1.3em">★ '+starsStr(d.stars)+' <span class="sm mut">/ 10</span></div>'+
+      '<div class="row sm"><span class="mut">Terjual</span><b>'+L.fmtN(d.units)+' unit</b></div><div class="row sm"><span class="mut">Pendapatan</span><b class="gold">'+fmt(d.rev)+'</b></div><div class="row sm"><span class="mut">Laba</span><b class="'+(d.profit>=0?'green':'red')+'">'+fmt(d.profit)+'</b></div>'+
+      '<div class="row sm"><span class="mut">Harga</span><b>'+fmt(d.price)+'</b><span class="mut">wajar '+fmt(d.fair)+'</span></div><div class="row sm"><span class="mut">Status</span><b>'+(d.active?'Dijual ('+Math.round(d.dayUnits||0)+'/hari)':'Dihentikan')+'</b></div>'+
+      (d.active?'<div class="row"><div class="btn sm red" data-p="-0.1">HARGA -10%</div><div class="btn sm" data-p="0.1">HARGA +10%</div></div>':'')+'<div class="row"><div class="btn sm orange" data-rv="'+d.id+'">ULASAN</div></div></div></div>';
+    else{
+      const hu=d.hist||[],hr=d.rhist||[];let vals,pre='',ttl;
+      if(devMode==='u'){vals=hu;ttl='Unit terjual per hari'}else if(devMode==='r'){vals=hr;pre='$';ttl='Pendapatan per hari'}else{let a=0;vals=hu.map(v=>a+=v);ttl='Total unit terjual (kumulatif)'}
+      const mode=(k,l)=>'<div class="chip'+(devMode===k?' on':'')+'" data-dm="'+k+'">'+l+'</div>';
+      inner='<div class="grow card col" style="min-height:0"><div class="row"><b class="grow">'+esc(d.name)+' · '+ttl+'</b>'+mode('u','Unit/hari')+mode('r','Uang/hari')+mode('k','Kumulatif')+'</div><div class="chartbox grow">'+UI.lineChart(vals,{pre,x0:'Rilis '+L.dateStr(d.day),x1:L.dateStr(d.day+hu.length)})+'</div>'+
+        '<div class="row sm"><span class="mut">Puncak</span><b>'+L.fmtN(Math.max(0,...hu))+'/hari</b><span class="mut">Total</span><b>'+L.fmtN(d.units)+'</b><span class="mut">Hari dijual</span><b>'+hu.length+'</b></div></div>';
+    }
+    det='<div class="grow col" style="min-width:0;min-height:0">'+tabs+inner+'</div>';
+  }
   r.innerHTML=img('bg/bg_riset.jpg','bgimg')+head('PERANGKAT SAYA','<div class="btn sm orange" id="newp" style="margin-left:auto">+ PONSEL BARU</div>')+
-   '<div class="body row" style="align-items:stretch;gap:.9em"><div class="col scroll" style="width:13em">'+ds.map(x=>'<div class="card'+(x.id===devSel?' sel':'')+'" data-d="'+x.id+'"><div class="b">'+esc(x.name)+'</div><div class="sm gold">★ '+starsStr(x.stars)+'</div><div class="xs mut">'+L.fmtN(x.units)+' unit</div></div>').join('')+(s.dev?'<div class="card"><div class="b">'+esc(s.dev.name)+'</div><div class="xs teal">Dalam pengembangan</div></div>':'')+'</div>'+det+'</div>';
+   '<div class="body row" style="align-items:stretch;gap:.9em"><div class="col scroll" style="width:12em;flex:none">'+ds.map(x=>'<div class="card'+(x.id===devSel?' sel':'')+'" data-d="'+x.id+'"><div class="b">'+esc(x.name)+'</div><div class="sm gold">★ '+starsStr(x.stars)+'</div><div class="xs mut">'+L.fmtN(x.units)+' unit</div></div>').join('')+(s.dev?'<div class="card"><div class="b">'+esc(s.dev.name)+'</div><div class="xs teal">Dalam pengembangan</div></div>':'')+'</div>'+det+'</div>';
   bind(r,'[data-d]',e=>{devSel=e.dataset.d;UI.renderCur()});
+  bind(r,'[data-dt]',e=>{devTab=e.dataset.dt;UI.renderCur()});
+  bind(r,'[data-dm]',e=>{devMode=e.dataset.dm;UI.renderCur()});
   bind(r,'[data-p]',e=>{L.setPrice(s,d.id,d.price*(1+ +e.dataset.p));UI.renderCur()});
   bind(r,'[data-rv]',e=>UI.go('review',{id:e.dataset.rv,from:'devices'}));
   bind(r,'#newp',()=>UI.openDesigner());
@@ -133,7 +175,7 @@ reg('designer',{bars:false,render(r){
   const side=[];if(st.id==='layar')side.push(img('spr/'+D.notchSprite[des.notch]+'.png'));if(st.id==='kamera')side.push(img('spr/'+D.kamSprite[des.lens]+'.png'));
   r.innerHTML=img('bg/bg_riset.jpg','bgimg')+'<div class="dim" style="background:rgba(5,10,35,.35)"></div>'+
    '<div style="position:absolute;left:.9em;top:.7em;width:34%;bottom:4.6em" class="col"><input class="txt" id="dn" maxlength="20" value="'+esc(desName)+'"><div class="row sm"><span class="mut">Biaya unit</span><b class="gold" style="font-size:1.3em">'+fmt(c.unit)+'</b><span class="grow"></span><span class="gold b">★ '+starsStr(stars)+'</span></div>'+
-   '<div class="grow row" style="justify-content:center;align-items:center;min-height:0;position:relative"><img id="ph" src="img/spr/'+D.colorSprite[des.color]+'.png" style="max-height:100%;max-width:60%;object-fit:contain;filter:drop-shadow(0 .5em .8em rgba(0,0,0,.6));animation:float2 4s ease-in-out infinite">'+(side.length?'<div id="dsgside" style="width:36%;margin-left:.3em">'+side.join('')+'</div>':'')+'</div><div class="col" style="gap:.2em">'+att+'</div></div>'+
+   '<div class="grow row" style="justify-content:center;align-items:center;min-height:0;position:relative;overflow:hidden;padding:.6em 0"><img id="ph" src="img/spr/'+D.colorSprite[des.color]+'.png" style="max-height:100%;height:100%;width:auto;max-width:60%;object-fit:contain;filter:drop-shadow(0 .5em .8em rgba(0,0,0,.6));animation:bob 4s ease-in-out infinite">'+(side.length?'<div id="dsgside" style="width:34%;margin-left:.3em;flex:none">'+side.join('')+'</div>':'')+'</div><div class="col" style="gap:.2em">'+att+'</div></div>'+
    '<div class="card scroll" style="position:absolute;left:36.5%;right:.9em;top:.7em;bottom:4.6em"><div class="title" style="margin-bottom:.4em">'+st.nama.toUpperCase()+'</div>'+groups+'</div>'+
    '<div style="position:absolute;left:0;right:0;bottom:0;height:4.2em;background:linear-gradient(0deg,rgba(8,14,44,.95),rgba(8,14,44,.7));display:flex;align-items:center;gap:.3em;padding:0 .7em"><div class="btn red sm" id="x">✕</div><div class="row grow scroll" style="overflow-x:auto;gap:.3em;justify-content:center">'+D.steps.map((x,i)=>'<div class="tab'+(i===desStep?' on':'')+'" data-st="'+i+'">'+img('icon/'+x.ikon+'.png')+(i===desStep?x.nama:'')+'</div>').join('')+'</div><div class="btn sm" id="v">✓</div></div>';
   const dn=$('#dn',r);dn.oninput=()=>{desName=dn.value};
@@ -164,20 +206,26 @@ reg('review',{bars:false,render(r,p){
   const s=UI.S,d=s.devices.find(x=>x.id===p.id);if(!d){UI.go('office');return}
   const user=u=>u.charCodeAt(0)*7%360;
   r.innerHTML='<div class="rvbg" style="position:absolute;inset:0"></div><div style="position:absolute;left:1em;top:.6em;font-size:1.4em;font-weight:900;color:#fff;text-shadow:0 .1em .2em rgba(0,0,0,.4)">'+esc(d.name)+' · ulasan</div>'+
-   '<div class="grid" style="position:absolute;left:5%;right:5%;top:3.3em;grid-template-columns:1fr 1fr;gap:.9em .9em">'+d.reviews.map((v,i)=>'<div class="rv" style="animation-delay:'+i*.18+'s"><div style="position:absolute;left:10.5%;top:24%;width:15.5%;aspect-ratio:1;border-radius:50%;background:hsl('+user(v.user)+',55%,55%);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1em;color:#fff">'+esc(v.user[0])+'</div><div class="u">'+esc(v.user)+' · ♥ '+L.fmtN(v.likes)+'</div><div class="t">'+esc(v.txt)+'</div>'+starRow(v.stars)+'</div>').join('')+'</div>'+
+   '<div class="grid" style="position:absolute;left:4%;right:4%;top:3.2em;bottom:4.2em;grid-template-columns:1fr 1fr;gap:.5em .9em;align-content:center">'+d.reviews.map((v,i)=>'<div class="rv" style="animation-delay:'+i*.18+'s"><div class="av" style="background:hsl('+user(v.user)+',55%,52%)">'+esc(v.user[0])+'</div><div class="un">'+esc(v.user)+'</div><div class="lk">♥ '+L.fmtN(v.likes)+'</div><div class="tx">'+esc(v.txt)+'</div>'+starRow(v.stars)+'</div>').join('')+'</div>'+
    '<div style="position:absolute;left:0;right:0;bottom:0;padding:.6em 1.2em;display:flex;align-items:center;gap:1em;background:linear-gradient(0deg,rgba(10,30,80,.85),rgba(10,30,80,0))"><div><div class="bigstars">★ '+starsStr(d.stars)+'<span class="sm" style="color:#fff"> / 10</span></div><div class="sm">Bug tersisa: '+d.bugs+' · Biaya unit '+fmt(d.unit)+' · Harga '+fmt(d.price)+'</div></div><div class="grow"></div><div class="btn" id="nx">'+(p.from==='devices'?'KEMBALI':'LANJUT')+'</div></div>';
   bind(r,'#nx',()=>{p.from==='devices'?UI.go('devices'):UI.go('office')});
   if(!p.from){setTimeout(()=>{if(UI.cur!=='review')return;if(d.stars>=6){UI.confetti(4);UI.snd('fan');UI.coins(innerWidth*.5,innerHeight*.5,8)}else UI.snd('pop')},500)}
 }});
 
 // ================= KEUANGAN =================
+let finTab='tbl';
 reg('finance',{bars:true,cls:'wb',render(r){
   const s=UI.S,c=s.fin.cur;const hist=s.fin.hist.slice(-9).reverse();
-  const row=(k,f)=>'<tr><td>'+k+'</td><td>'+fmt(f.rev)+'</td><td class="red">'+fmt(-f.cogs)+'</td><td class="red">'+fmt(-(f.sal+f.rent))+'</td><td class="red">'+fmt(-f.tax)+'</td><td class="red">'+fmt(-f.rd)+'</td><td class="'+((f.rev-f.cogs-f.sal-f.rent-f.tax-f.rd+f.other)>=0?'green':'red')+'">'+fmt(f.rev-f.cogs-f.sal-f.rent-f.tax-f.rd+f.other)+'</td></tr>';
-  r.innerHTML=img('bg/bg_riset.jpg','bgimg')+head('KEUANGAN')+'<div class="body col" style="gap:.6em">'+
-   '<div class="row" style="flex-wrap:wrap"><div class="card grow"><div class="xs mut">GAJI BULANAN</div><b class="red">'+fmt(L.salaryTotal(s))+'</b></div><div class="card grow"><div class="xs mut">SEWA KANTOR</div><b class="red">'+fmt(D.office[s.office-1].sewa)+'</b></div><div class="card grow"><div class="xs mut">TOTAL TERJUAL</div><b>'+L.fmtN(s.sold)+' unit</b></div><div class="card grow"><div class="xs mut">UANG</div><b class="gold">'+fmt(s.money)+'</b></div></div>'+
-   '<div class="card grow scroll"><table><tr><th>Bulan</th><th>Pendapatan</th><th>Produksi</th><th>Gaji+Sewa</th><th>Pajak</th><th>R&amp;D</th><th>Bersih</th></tr>'+row('Bulan ini',Object.assign({},c))+hist.map(h=>row(h.key,h)).join('')+'</table>'+
-   '<div class="b" style="margin:.7em 0 .2em">Per perangkat</div><table><tr><th>Ponsel</th><th>Unit</th><th>Pendapatan</th><th>Laba</th></tr>'+s.devices.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+L.fmtN(d.units)+'</td><td>'+fmt(d.rev)+'</td><td class="'+(d.profit>=0?'green':'red')+'">'+fmt(d.profit)+'</td></tr>').join('')+'</table></div></div>';
+  const net=f=>f.rev-f.cogs-f.sal-f.rent-f.tax-f.rd+f.other;
+  const row=(k,f)=>'<tr><td>'+k+'</td><td>'+fmt(f.rev)+'</td><td class="red">'+fmt(-f.cogs)+'</td><td class="red">'+fmt(-(f.sal+f.rent))+'</td><td class="red">'+fmt(-f.tax)+'</td><td class="red">'+fmt(-f.rd)+'</td><td class="'+(net(f)>=0?'green':'red')+'">'+fmt(net(f))+'</td></tr>';
+  let main;
+  if(finTab==='tbl')main='<div class="card grow scroll"><table><tr><th>Bulan</th><th>Pendapatan</th><th>Produksi</th><th>Gaji+Sewa</th><th>Pajak</th><th>R&amp;D</th><th>Bersih</th></tr>'+row('Bulan ini',Object.assign({},c))+hist.map(h=>row(h.key,h)).join('')+'</table>'+
+   '<div class="b" style="margin:.7em 0 .2em">Per perangkat</div><table><tr><th>Ponsel</th><th>Unit</th><th>Pendapatan</th><th>Laba</th></tr>'+s.devices.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+L.fmtN(d.units)+'</td><td>'+fmt(d.rev)+'</td><td class="'+(d.profit>=0?'green':'red')+'">'+fmt(d.profit)+'</td></tr>').join('')+'</table></div>';
+  else{const rows=s.fin.hist.slice(-12).map(h=>({k:h.key.slice(5)+'/'+h.key.slice(2,4),a:h.rev,b:net(h)}));
+    main='<div class="card grow col" style="min-height:0"><div class="row sm"><span style="color:#1fb5c9">■</span> Pendapatan <span class="gold">■</span> Bersih <span class="red">■</span> Rugi <span class="grow"></span><span class="mut">12 bulan terakhir</span></div><div class="chartbox grow">'+UI.barChart(rows)+'</div></div>'}
+  r.innerHTML=img('bg/bg_riset.jpg','bgimg')+head('KEUANGAN','<div class="row" style="margin-left:auto"><div class="chip'+(finTab==='tbl'?' on':'')+'" data-ft="tbl">TABEL</div><div class="chip'+(finTab==='gr'?' on':'')+'" data-ft="gr">GRAFIK</div></div>')+'<div class="body col" style="gap:.6em">'+
+   '<div class="row" style="flex-wrap:wrap"><div class="card grow"><div class="xs mut">GAJI BULANAN</div><b class="red">'+fmt(L.salaryTotal(s))+'</b></div><div class="card grow"><div class="xs mut">SEWA KANTOR</div><b class="red">'+fmt(D.office[s.office-1].sewa)+'</b></div><div class="card grow"><div class="xs mut">TOTAL TERJUAL</div><b>'+L.fmtN(s.sold)+' unit</b></div><div class="card grow"><div class="xs mut">UANG</div><b class="gold">'+fmt(s.money)+'</b></div></div>'+main+'</div>';
+  bind(r,'[data-ft]',e=>{finTab=e.dataset.ft;UI.renderCur()});
 }});
 
 // ================= PASAR =================

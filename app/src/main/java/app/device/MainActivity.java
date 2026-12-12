@@ -12,6 +12,9 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private String safeJs = null;
+
+    private void pushSafe() { if (safeJs != null) web.evaluateJavascript(safeJs, null); }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -31,7 +34,19 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) { pushSafe(); }
+        });
+        web.setOnApplyWindowInsetsListener((v, ins) -> {
+            if (Build.VERSION.SDK_INT >= 28 && ins.getDisplayCutout() != null) {
+                float d = getResources().getDisplayMetrics().density;
+                android.view.DisplayCutout dc = ins.getDisplayCutout();
+                safeJs = "window.setSafe&&setSafe(" + (dc.getSafeInsetLeft() / d) + "," + (dc.getSafeInsetTop() / d) + ","
+                        + (dc.getSafeInsetRight() / d) + "," + (dc.getSafeInsetBottom() / d) + ")";
+                pushSafe();
+            }
+            return v.onApplyWindowInsets(ins);
+        });
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void exit() { runOnUiThread(() -> finish()); }
         }, "Android");

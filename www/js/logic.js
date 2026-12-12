@@ -73,8 +73,8 @@ L.calc=function(des,s){
   return {a,overall,unit,complexity:Math.max(8,Math.round(cost/4)),fair:Math.round(unit*1.35+overall*4.5),
     devCost:Math.round(120000+unit*1400)};
 };
-L.expect=d=>34+(d/365)*7;
-L.starsOf=(overall,day,bugs)=>clamp(5+(overall-L.expect(day))/5-Math.min(2.5,(bugs||0)/150),.5,10);
+L.expect=d=>38+(d/365)*9;
+L.starsOf=(overall,day,bugs)=>clamp(5+(overall-L.expect(day))/8.5-Math.min(2.5,(bugs||0)/150),.5,10);
 L.costMul=s=>s.mods.filter(m=>m.costMul&&m.until>s.day).reduce((a,m)=>a*m.costMul,1);
 L.saleMul=s=>s.mods.filter(m=>m.saleMul&&m.until>s.day).reduce((a,m)=>a*m.saleMul,1)*(1+L.shopBonus(s,'bonusSale'));
 L.taxMul=s=>s.mods.filter(m=>m.taxMul&&m.until>s.day).reduce((a,m)=>a*m.taxMul,1);
@@ -157,6 +157,8 @@ L.daySales=function(s){
     s.money+=rev-cogs;s.fin.cur.rev+=rev;s.fin.cur.cogs+=cogs;
     s.fans+=u*(dev.stars>=5?.03:-.01)*(dev.stars/10);
     dev.dayUnits=u;dev.dayRev=rev;
+    if(!dev.hist){dev.hist=[];dev.rhist=[]}
+    dev.hist.push(Math.round(u));dev.rhist.push(Math.round(rev));if(dev.hist.length>330){dev.hist.shift();dev.rhist.shift()}
   }
   if(s.fans<0)s.fans=0;
 };
